@@ -4,26 +4,24 @@
 <title>ACCA Study Desk</title>
 <meta name="claude:search" content="A study organiser prototype for ACCA students. Add lectures, resources and notes, track progress and typing speed, practise in a small spreadsheet and play local videos with subtitle files.">
 <style>
-:root{color-scheme:light;--bg:#eef2f1;--card:#fff;--ink:#14302e;--line:#c5d3d0;--acc:#0e6b5c;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c1b;--card:#172927;--ink:#e3efec;--line:#31504b;--acc:#58c7ae;--on:#082019}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c1b;--card:#172927;--ink:#e3efec;--line:#31504b;--acc:#58c7ae;--on:#082019}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-main{max-width:900px;margin:auto;padding:16px}
-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:3px solid var(--acc)}
-button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 10px;max-width:100%}
-button{cursor:pointer}nav button{border-radius:8px 8px 0 0}
-button.on{background:var(--acc);color:var(--on)}
-section{background:var(--card);padding:16px;margin-top:12px;border-radius:6px}
-progress{width:100%;accent-color:var(--acc)}
-li{margin:6px 0}textarea{width:100%;box-sizing:border-box}
-.scroll{overflow:auto}table{border-collapse:collapse}td,th{border:1px solid var(--line)}td input{width:90px;border:0;border-radius:0}
-video{width:100%;background:#000}
-</style></head><body><main>
-<h1>ACCA Study Desk</h1><nav id="nav"></nav><section id="view"></section>
+:root{color-scheme:light;--bg:#f3f6fb;--card:#fff;--ink:#172033;--line:#dbe2ee;--acc:#3347c4;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10131c;--card:#1a1f2d;--ink:#e8ebf5;--line:#30374b;--acc:#9aa8ff;--on:#10131c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:20px 12px}
+h1{font-size:19px;margin:0 8px 20px}nav{display:grid;gap:4px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;max-width:100%}
+button{cursor:pointer}nav button{border:0;text-align:left}button.on{background:var(--acc);color:var(--on)}
+section{padding:28px;min-width:0}h2{font-size:28px;margin-top:0}
+progress{width:100%;height:14px;accent-color:var(--acc)}
+ul{list-style:none;padding:0}li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+textarea{width:100%}.scroll{overflow:auto}table{border-collapse:collapse;background:var(--card)}td,th{border:1px solid var(--line)}td input{width:100px;border:0;border-radius:0}
+video{width:100%;background:#000}a{color:var(--acc)}
+</style></head><body><main><aside><h1>ACCA Study Desk</h1><nav id="nav"></nav></aside><section id="view"></section>
 </main>
 <script>
-const tabs=['Home','My drive','Lectures','Resources','Notes','Practice','Typing','Video'];
-let d={Lectures:[],Resources:[],Notes:[],cells:{},wpm:[],mins:0},tab='Home';
+const tabs=['Home','Lectures','Resources','Notes','Practice','Typing','Video'];
+let d={Lectures:[],Resources:[],Notes:[],cells:{},done:{},wpm:[],mins:0},tab='Home';
 try{d={...d,...JSON.parse(localStorage.getItem('desk'))}}catch(e){}
 const save=()=>{try{localStorage.setItem('desk',JSON.stringify(d))}catch(e){}};
 const $=i=>document.getElementById(i);
@@ -32,18 +30,14 @@ function draw(){
  $('nav').innerHTML=tabs.map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw()">${t}</button>`).join('');
  const v=$('view');
  if(tab=='Home'){
-  const n=d.Lectures.length,k=d.Lectures.filter(x=>x.done).length;
-  v.innerHTML=`<h2>${n?Math.round(k/n*100):0}% of lectures done</h2><progress max="${n||1}" value="${k}"></progress>
-  <p>${n-k} lectures left</p><p>Practice logged: ${d.mins} minutes <button onclick="d.mins+=15;save();draw()">Add 15 minutes</button></p>
-  <p>Last typing speed: ${d.wpm.length?d.wpm.at(-1)+' words per minute':'not tested yet'}</p>`;
- }else if(tab=='My drive'){
-  drive(v);
+  v.innerHTML=`<h2 id="pct"></h2><progress id="bar"></progress><p id="left"></p>
+  <p>Practice logged: ${d.mins} minutes <button onclick="d.mins+=15;save();draw()">Add 15 minutes</button></p>
+  <p>Last typing speed: ${d.wpm.length?d.wpm.at(-1)+' words per minute':'not tested yet'}</p>`;home();
  }else if(d[tab]){
-  v.innerHTML=`<p><input id="t" placeholder="Title"> <input id="l" placeholder="TeraBox or web link"> <button onclick="add()">Add</button></p>
-  <ul>${d[tab].map((x,i)=>`<li>${tab=='Lectures'?`<input type="checkbox" aria-label="Done" ${x.done?'checked':''} onchange="d.Lectures[${i}].done=this.checked;save()"> `:''}${esc(x.t)} ${/^https?:/.test(x.l)?`<a href="${esc(x.l)}" target="_blank" rel="noopener" style="color:var(--acc)">Open</a>`:''} <button onclick="d['${tab}'].splice(${i},1);save();draw()">Remove</button></li>`).join('')||'<li>Nothing here yet. Add your first item above.</li>'}</ul>`;
+  v.innerHTML=`<h2>${tab}</h2><div id="files"></div><h3>Saved links</h3><p><input id="t" placeholder="Title"> <input id="l" placeholder="TeraBox or web link"> <button onclick="add()">Add</button></p>
+  <ul>${d[tab].map((x,i)=>`<li>${tab=='Lectures'?`<input type="checkbox" aria-label="Done" ${x.done?'checked':''} onchange="d.Lectures[${i}].done=this.checked;save()"> `:''}${esc(x.t)} ${/^https?:/.test(x.l)?`<a href="${esc(x.l)}" target="_blank" rel="noopener" style="color:var(--acc)">Open</a>`:''} <button onclick="d['${tab}'].splice(${i},1);save();draw()">Remove</button></li>`).join('')||'<li>Nothing here yet. Add a title and link above.</li>'}</ul>`;files(tab);
  }else if(tab=='Practice'){
-  const C=[...'ABCDEF'];
-  v.innerHTML=`<p>Type a number, text or a formula such as =A1+A2 or =SUM(A1:A5). Click away to calculate.</p><div class="scroll"><table><tr><th></th>${C.map(c=>`<th>${c}</th>`).join('')}</tr>${Array.from({length:15},(_,r)=>`<tr><th>${r+1}</th>${C.map(c=>{const id=c+(r+1);return`<td><input aria-label="${id}" value="${esc(show(id))}" onfocus="this.value=d.cells.${id}||''" onblur="d.cells.${id}=this.value;save();refresh()" data-id="${id}"></td>`}).join('')}</tr>`).join('')}</table></div>`;
+  v.innerHTML=`<iframe src="excel.html" title="Spreadsheet" style="width:100%;height:calc(100vh - 56px);border:0;background:#fff"></iframe>`;
  }else if(tab=='Typing'){
   v.innerHTML=`<p id="s">Revenue is recognised when control of goods or services passes to the customer.</p><textarea id="a" rows="3" placeholder="Type the sentence above"></textarea><p id="r">The timer starts with your first key.</p>`;
   let start;$('a').oninput=e=>{start=start||Date.now();const x=e.target.value;if(x==$('s').textContent){const w=Math.round(x.length/5/(Math.max(Date.now()-start,1000)/60000));d.wpm.push(w);save();$('r').textContent=w+' words per minute. Saved to Home.';e.target.disabled=true}};
@@ -72,12 +66,28 @@ function num(id,seen){
 }
 function show(id){const s=String(d.cells[id]||'');if(s[0]!='=')return s;const y=num(id,new Set);return isFinite(y)?+y.toFixed(4):'#ERR'}
 function refresh(){document.querySelectorAll('[data-id]').forEach(e=>{if(e!=document.activeElement)e.value=show(e.dataset.id)})}
-async function drive(v){
- const r=await desk.list();
- if(tab!='My drive')return;
- v.innerHTML=`<p><button onclick="desk.choose().then(draw)">Choose study folder</button> ${r?esc(r.root):'No folder chosen yet.'}</p>`;
- if(!r)return;
- for(const f of r.files){const b=document.createElement('button');b.textContent=f;b.onclick=()=>desk.open(f);const p=document.createElement('p');p.append(b);v.append(p)}
+const inDir=(r,n)=>r?r.files.filter(f=>f.split(/[\\/]/)[0]==n&&!/\.(vtt|srt)$/i.test(f)):[];
+async function files(n){
+ const r=await desk.list();if(tab!=n)return;
+ const box=$('files');if(!box)return;box.innerHTML='';
+ const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b};
+ if(!r){box.append(btn('Choose study folder',()=>desk.choose().then(draw)));return}
+ box.append(btn('Upload files',async e=>{e.target.disabled=true;await desk.add(n);draw()}),' ',btn('Change study folder',()=>desk.choose().then(draw)));
+ const ul=document.createElement('ul');box.append(ul);
+ for(const f of inDir(r,n)){const li=document.createElement('li');
+  if(n=='Lectures'){const c=document.createElement('input');c.type='checkbox';c.checked=!!d.done[f];c.setAttribute('aria-label','Done');c.onchange=()=>{d.done[f]=c.checked;save()};li.append(c,' ')}
+  li.append(f.slice(n.length+1)+' ',btn(/\.(mp4|webm|mkv|mov)$/i.test(f)?'Play':'Open',/\.(mp4|webm|mkv|mov)$/i.test(f)?()=>play(f):()=>desk.open(f)));ul.append(li)}
+}
+async function play(f){
+ const u=await desk.url(f);tab='Video';draw();const p=$('p');
+ p.onerror=()=>{const b=document.createElement('button');b.textContent='This format cannot play here. Open in another player';b.onclick=()=>desk.open(f);p.after(b)};
+ p.src=u;p.play().catch(()=>{});
+}
+async function home(){
+ const r=await desk.list();if(tab!='Home')return;
+ const fl=inDir(r,'Lectures'),n=fl.length+d.Lectures.length,k=fl.filter(f=>d.done[f]).length+d.Lectures.filter(x=>x.done).length;
+ $('pct').textContent=(n?Math.round(k/n*100):0)+'% of lectures done';
+ $('bar').max=n||1;$('bar').value=k;$('left').textContent=(n-k)+' lectures left';
 }
 draw();
 </script></body></html>
